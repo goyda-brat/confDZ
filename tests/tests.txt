@@ -1,0 +1,138 @@
+Проверки учебного языка
+
+>>> from src.main import convert
+
+Шестнадцатеричные числа, ключи и вложенные словари
+
+>>> convert("0x0")
+0
+>>> convert("0XAf")
+175
+>>> convert("$[A_2: 0xFF, b: 0x10]")
+{'A_2': 255, 'b': 16}
+>>> convert("$[]")
+{}
+>>> convert("$[a: $[b: $[c: 0xf]], d: $[],]")
+{'a': {'b': {'c': 15}}, 'd': {}}
+
+Константы и выражения
+
+>>> convert("x := 0xA; ?(x + 1)")
+11
+>>> convert("rate_2 := 0Xf; $[v: ?(rate_2)]")
+{'v': 15}
+>>> convert("a := 0x3; b := ?(a + 1); ?(a * b)")
+12
+>>> convert("cfg := $[x: 0xB]; $[part: ?(cfg)]")
+{'part': {'x': 11}}
+>>> convert("n := 0x4; data := $[a: ?(n - 1)]; ?(data)")
+{'a': 3}
+>>> convert("?(2 + 3 * 4)")
+14
+>>> convert("?((2 + 3) * 4)")
+20
+>>> convert("?(10 - 4 - 3)")
+3
+>>> convert("?(0x2 - 0xA)")
+-8
+>>> convert("?(abs(3 - 0xA))")
+7
+>>> convert("?(min(0x10, -2, 5))")
+-2
+>>> convert("?(min(abs(2 - 9), 2 * (1 + 1)))")
+4
+>>> convert("x := 0x5; $[a: $[b: ?(2 * ?(x + 1))]]")
+{'a': {'b': 12}}
+>>> convert("abs := 0x7; min := 0x4; ?(min(abs, min))")
+4
+
+Некорректный ввод
+
+>>> def syntax_error(text):
+...     try:
+...         convert(text)
+...     except ValueError as error:
+...         return str(error).startswith("Ошибка синтаксиса")
+...     return False
+
+>>> syntax_error("")
+True
+>>> syntax_error("15")
+True
+>>> syntax_error("0x")
+True
+>>> syntax_error("0x1G")
+True
+>>> syntax_error("$[_key: 0x1]")
+True
+>>> syntax_error("$[2key: 0xA]")
+True
+>>> syntax_error("$[k: 12]")
+True
+>>> syntax_error("$[a: 0x1 b: 0x2]")
+True
+>>> syntax_error("$[a: $[b: 0x1]")
+True
+>>> syntax_error("a := 0x1 ?(a)")
+True
+>>> syntax_error("a := 0x1;")
+True
+>>> syntax_error("?(1 + )")
+True
+>>> syntax_error("?(1 / 2)")
+True
+>>> syntax_error("?(abs(2, 3))")
+True
+>>> syntax_error("?(min(1))")
+True
+>>> syntax_error("0xA 0xB")
+True
+>>> convert("?(x)")
+Traceback (most recent call last):
+    ...
+ValueError: Константа x не объявлена
+>>> convert("x := 0x1; x := 0x2; ?(x)")
+Traceback (most recent call last):
+    ...
+ValueError: Константа x уже объявлена
+>>> convert("$[key: 0xA, key: 0xB]")
+Traceback (most recent call last):
+    ...
+ValueError: Ключ key встречается дважды
+>>> convert("x := $[]; ?(x + 1)")
+Traceback (most recent call last):
+    ...
+ValueError: Вычисления возможны только с числами
+
+Запуск из командной строки и проверка JSON
+
+>>> import json
+>>> import subprocess
+>>> import sys
+>>> from pathlib import Path
+>>> def run_cli(text):
+...     command = [sys.executable, "-X", "utf8", "src/main.py"]
+...     return subprocess.run(command, input=text, capture_output=True,
+...                           encoding="utf-8")
+
+>>> def example(filename):
+...     text = Path("tests", filename).read_text(encoding="utf-8")
+...     result = run_cli(text)
+...     assert result.returncode == 0, result.stderr
+...     assert result.stderr == ""
+...     return json.loads(result.stdout)
+
+>>> example("server.txt")
+{'http': {'port': 8080, 'timeout': 30}, 'backupPort': 8081}
+>>> example("game.txt")
+{'player': {'hp': 75, 'armor': 10}, 'bonus': 32}
+>>> example("warehouse.txt")
+{'items': 72, 'difference': 8}
+
+При ошибке программа возвращает 1 и оставляет стандартный вывод пустым.
+
+>>> result = run_cli("$[x: 0x1,\ny: 23]")
+>>> result.returncode, result.stdout
+(1, '')
+>>> result.stderr.strip()
+'Ошибка синтаксиса (строка 2, столбец 4)'
