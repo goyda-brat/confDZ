@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+*.zip
+*.rar
+*.7z
+*.log
+.DS_Store
+Thumbs.db
