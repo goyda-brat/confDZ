@@ -1,0 +1,5 @@
+port := 0x1F90;
+$[
+    http: $[port: ?(port), timeout: 0x1E],
+    backupPort: ?(port + 1)
+]

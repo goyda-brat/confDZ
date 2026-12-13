@@ -1,0 +1,6 @@
+health := 0x64;
+damage := 0x19;
+$[
+    player: $[hp: ?(health - damage), armor: 0xA],
+    bonus: ?(min(0x20, damage * 2))
+]

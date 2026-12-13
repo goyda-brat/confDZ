@@ -1,0 +1,7 @@
+boxSize := 0xC;
+plan := 0x50;
+stock := ?(boxSize * 0x6);
+$[
+    items: ?(stock),
+    difference: ?(abs(stock - plan))
+]
